@@ -164,7 +164,7 @@ Pendientes.
 
 ## Dashboard
 
-En Streamlit: predicción frente a resultado, mejora acumulada frente al naive, métricas en ventana móvil y versión del modelo activo. Una sección aparte mostrará una demo en vivo con velas de 1 minuto.
+Backend en FastAPI y frontend en React: predicción frente a resultado, mejora acumulada frente al naive, métricas en ventana móvil y versión del modelo activo. Una sección aparte mostrará una demo en vivo con velas de 1 minuto.
 
 ## Estructura prevista
 
@@ -180,7 +180,9 @@ En Streamlit: predicción frente a resultado, mejora acumulada frente al naive, 
 │   ├── train.py
 │   ├── evaluate.py
 │   └── predict.py
-├── dashboard/app.py
+├── dashboard/
+│   ├── backend/               # API en FastAPI
+│   └── frontend/              # interfaz en React
 ├── tests/
 ├── .env.example
 ├── requirements.txt
