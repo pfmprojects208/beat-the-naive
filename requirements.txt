@@ -1,0 +1,11 @@
+pandas
+numpy
+scipy
+pyarrow
+requests
+python-dotenv
+scikit-learn
+lightgbm
+torch
+streamlit
+pytest
