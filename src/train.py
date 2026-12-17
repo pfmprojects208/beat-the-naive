@@ -6,6 +6,7 @@ Ver secciones "Modelos" y "Evaluación" del README.
 import warnings
 from pathlib import Path
 
+import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from pandas.tseries.offsets import BDay
@@ -32,6 +33,19 @@ TEST_START = "2025-01-01"
 GAP_SESSIONS = 5
 
 RIDGE_ALPHAS = [0.1, 1.0, 10.0, 100.0, 1000.0]
+
+LGB_PARAMS = {
+    "objective": "regression_l1",
+    "num_leaves": 15,
+    "learning_rate": 0.02,
+    "min_data_in_leaf": 200,
+    "feature_fraction": 0.8,
+    "bagging_fraction": 0.8,
+    "bagging_freq": 1,
+    "verbose": -1,
+}
+LGB_NUM_ROUNDS = 2000
+LGB_EARLY_STOPPING_ROUNDS = 100
 
 # Falso positivo conocido de BLAS/Accelerate en macOS con ciertas formas de matriz;
 # las predicciones de Ridge no contienen NaN/Inf (comprobado), así que se silencia.
@@ -84,6 +98,22 @@ def select_ridge_alpha(train: pd.DataFrame, val: pd.DataFrame) -> float:
     return best_alpha
 
 
+def fit_lightgbm(train: pd.DataFrame, val: pd.DataFrame) -> lgb.Booster:
+    train_set = lgb.Dataset(train[FEATURE_COLUMNS], label=train["y"])
+    val_set = lgb.Dataset(val[FEATURE_COLUMNS], label=val["y"], reference=train_set)
+    return lgb.train(
+        LGB_PARAMS,
+        train_set,
+        num_boost_round=LGB_NUM_ROUNDS,
+        valid_sets=[val_set],
+        callbacks=[lgb.early_stopping(LGB_EARLY_STOPPING_ROUNDS, verbose=False)],
+    )
+
+
+def predict_lightgbm(model: lgb.Booster, df: pd.DataFrame) -> np.ndarray:
+    return model.predict(df[FEATURE_COLUMNS], num_iteration=model.best_iteration)
+
+
 def print_results(results: dict) -> None:
     print(f"\n{'modelo':<10}{'partición':<12}{'n':>8}{'mejora vs naive':>18}{'IC':>10}{'dirección':>12}{'IC 95%':>22}")
     for (model_name, split_name), metrics in results.items():
@@ -114,6 +144,14 @@ def main() -> None:
     for split_name, split in [("train", train), ("val", val), ("test", test)]:
         preds = predict_ridge(model, scaler, split)
         results[("ridge", split_name)] = ev.evaluate_predictions(split["date"], split["y"].values, preds)
+
+    print("Entrenando LightGBM...")
+    lgb_model = fit_lightgbm(train, val)
+    print(f"LightGBM: mejor iteración = {lgb_model.best_iteration}")
+
+    for split_name, split in [("train", train), ("val", val), ("test", test)]:
+        preds = predict_lightgbm(lgb_model, split)
+        results[("lightgbm", split_name)] = ev.evaluate_predictions(split["date"], split["y"].values, preds)
 
     print_results(results)
 
