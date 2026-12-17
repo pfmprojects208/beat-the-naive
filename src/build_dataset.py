@@ -307,11 +307,22 @@ def build_fundamentals_timeline(ticker: str) -> pd.DataFrame:
 
 
 def next_session(filed_dates: pd.Series, calendar: np.ndarray) -> np.ndarray:
-    """Primera sesión de mercado estrictamente posterior a cada fecha de presentación."""
+    """Primera sesión de mercado estrictamente posterior a cada fecha de presentación.
+
+    Para presentaciones anteriores al propio calendario de precios (p. ej. anteriores a
+    2016) no hay una sesión real que buscar: se usa el día siguiente como aproximación,
+    que basta para mantener el orden cronológico real entre presentaciones antiguas y
+    evitar que todas colapsen en la misma fecha.
+    """
     calendar = np.sort(calendar)
-    idx = np.searchsorted(calendar, filed_dates.values, side="right")
-    idx = np.clip(idx, 0, len(calendar) - 1)
-    return calendar[idx]
+    values = filed_dates.values
+    idx = np.searchsorted(calendar, values, side="right")
+
+    result = np.empty_like(values)
+    outside_range = (idx == 0) | (idx == len(calendar))
+    result[outside_range] = values[outside_range] + np.timedelta64(1, "D")
+    result[~outside_range] = calendar[idx[~outside_range]]
+    return result
 
 
 # ---------------------------------------------------------------------------
