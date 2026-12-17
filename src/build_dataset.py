@@ -118,7 +118,9 @@ def build_macro_table() -> pd.DataFrame:
     macro = macro.sort_values("date").reset_index(drop=True)
 
     # Se usan con un día de retraso porque pueden publicarse después del cierre.
-    lagged = macro.set_index("date").shift(1)
+    # FRED no publica en fines de semana/festivos: se arrastra el último valor conocido
+    # (ffill) para que un merge_asof posterior no se tope con un NaN de esos días.
+    lagged = macro.set_index("date").shift(1).ffill()
     lagged["term_spread"] = lagged["DGS10"] - lagged["DGS2"]
     lagged = lagged.rename(columns={"VIXCLS": "vix", "DGS10": "rate_10y"})
     return lagged[["vix", "rate_10y", "term_spread"]].reset_index()
