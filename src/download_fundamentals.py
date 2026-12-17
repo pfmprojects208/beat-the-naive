@@ -22,6 +22,10 @@ TICKERS = [
     "CAT", "UNP", "LMT",
 ]
 
+# La SEC reasignó el ticker XOM a una nueva sociedad holding (CIK 2115436) sin apenas
+# histórico; se fuerza el CIK de Exxon Mobil Corporation, que sí tiene el histórico completo.
+CIK_OVERRIDES = {"XOM": 34088}
+
 TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 COMPANYFACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
 
@@ -50,7 +54,7 @@ def main() -> None:
     time.sleep(REQUEST_DELAY_SECONDS)
 
     for ticker in TICKERS:
-        cik = cik_map.get(ticker)
+        cik = CIK_OVERRIDES.get(ticker, cik_map.get(ticker))
         if cik is None:
             print(f"  {ticker}: CIK no encontrado, se omite")
             continue
