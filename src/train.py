@@ -66,6 +66,7 @@ GRU_LR = 1e-3
 GRU_PATIENCE = 5
 
 DEVICE = torch.device("mps" if torch.backends.mps.is_available() else "cpu")
+SEED = 0
 
 # Falso positivo conocido de BLAS/Accelerate en macOS con ciertas formas de matriz;
 # las predicciones de Ridge no contienen NaN/Inf (comprobado), así que se silencia.
@@ -202,6 +203,8 @@ def fit_gru(
     X_seq_train: np.ndarray, X_static_train: np.ndarray, y_train: np.ndarray,
     X_seq_val: np.ndarray, X_static_val: np.ndarray, y_val: np.ndarray,
 ) -> tuple[GRUModel, tuple]:
+    torch.manual_seed(SEED)
+
     # Normalización con estadísticas calculadas solo en entrenamiento (ver README).
     seq_mean = X_seq_train.mean(axis=(0, 1), keepdims=True)
     seq_std = X_seq_train.std(axis=(0, 1), keepdims=True) + 1e-8
